@@ -25,24 +25,7 @@ tanpa server atau aplikasi tambahan.
 - **Rekap otomatis:** jumlah arsip per status dan jumlah peminjaman per unit.
 
 ## Alur kerja
-```
-Peminjam isi Google Form
-        |
-        v
-onFormSubmit (Apps Script)
-  - cek arsip tersedia? (dengan lock)
-  - tidak  -> catat "Ditolak" + email penolakan
-  - ya     -> catat di sheet Peminjaman
-              ubah status arsip jadi "Dipinjam"
-              perbarui pilihan form
-              kirim email konfirmasi
-        |
-        v
-Admin: menu Arsip > Tandai dikembalikan
-  -> status arsip kembali "Tersedia"
-
-Setiap hari 08.00: cek peminjaman melewati batas -> email pengingat
-```
+![Alur kerja](docs/alur-kerja.png)
 
 ## Struktur data
 **Sheet `Daftar Arsip`:** Kode Arsip, Judul / Uraian, Kategori, Tahun, Lokasi Box, Status.
@@ -98,5 +81,3 @@ Coba langsung: [Form peminjaman](https://docs.google.com/forms/d/e/1FAIpQLScss87
 Proyek ini saya buat untuk mempelajari Google Apps Script dan mengotomatiskan alur kerja pengarsipan.
 <!-- Tambahkan 2-3 kalimat milikmu sendiri: kendala terbesar apa, bagaimana kamu memperbaikinya, apa yang kamu ubah dari kerangka awal. -->
 
-## Penulis
-Cindy Revalia, Mahasiswa Rekayasa Perangkat Lunak, Departemen Teknik Informatika, ITS.
