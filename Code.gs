@@ -2,7 +2,7 @@
  * Sistem Manajemen Peminjaman Arsip Digital
  * Terintegrasi dengan Google Sheets, Google Form, dan notifikasi email otomatis.
  *
- * 
+ *
  */
 
 const CONFIG = {
@@ -10,6 +10,7 @@ const CONFIG = {
     ARSIP: 'Daftar Arsip',
     PINJAM: 'Peminjaman',
     REKAP: 'Rekap',
+    LABEL: 'Label Box',
   },
   STATUS: {
     TERSEDIA: 'Tersedia',
@@ -48,6 +49,7 @@ function onOpen() {
     .addItem('Perbarui pilihan form', 'updateFormChoices')
     .addItem('Kirim pengingat sekarang', 'sendOverdueReminders')
     .addItem('Buat rekap', 'buatRekap')
+    .addItem('Buat label box', 'buatLabelBox')
     .addSeparator()
     .addItem('Inisialisasi sistem', 'setup')
     .addToUi();
@@ -96,9 +98,11 @@ function setup() {
   const formUrl = form.getPublishedUrl();
   console.info(`Form URL: ${formUrl}`);
 
-  SpreadsheetApp.getUi().alert(
-    `Inisialisasi selesai.\n\nLink Form Peminjaman:\n${formUrl}\n\n` +
-    `Trigger pengingat keterlambatan harian pukul 08.00 WIB telah aktif.`
+  // Toast tidak memblokir eksekusi (alert menunggu klik dan bisa membuat skrip kena batas waktu
+  // bila dijalankan dari editor). Link form tercatat di Log eksekusi.
+  SpreadsheetApp.getActive().toast(
+    'Inisialisasi selesai. Trigger pengingat harian pukul 08.00 aktif. Link form ada di Log eksekusi.',
+    'Setup', 10
   );
 }
 
@@ -399,34 +403,38 @@ function sendOverdueReminders() {
 
 function buatRekap() {
   const ss = SpreadsheetApp.getActive();
+  const arsipSheet = ss.getSheetByName(CONFIG.SHEETS.ARSIP);
   const pinjamSheet = ss.getSheetByName(CONFIG.SHEETS.PINJAM);
   const rekapSheet = ss.getSheetByName(CONFIG.SHEETS.REKAP) || ss.insertSheet(CONFIG.SHEETS.REKAP);
 
   rekapSheet.clear();
   rekapSheet.getRange('A1').setValue('REKAP PEMINJAMAN ARSIP').setFontWeight('bold').setFontSize(14);
 
+  // Angka dihitung di skrip, bukan lewat rumus: setFormula memakai pemisah koma,
+  // sehingga menghasilkan #ERROR! pada spreadsheet berlocale Indonesia (pemisah titik koma).
+  const hitung = (sheet, kolom, nilai) => {
+    const n = sheet.getLastRow() - 1;
+    if (n < 1) return 0;
+    return sheet.getRange(2, kolom + 1, n, 1).getValues()
+      .filter((r) => String(r[0]).trim() === nilai).length;
+  };
+
   rekapSheet.getRange('A3:B3').setValues([['Status Arsip', 'Jumlah']]);
-  rekapSheet.getRange('A4').setValue(CONFIG.STATUS.TERSEDIA);
-  rekapSheet.getRange('B4').setFormula(`=COUNTIF('${CONFIG.SHEETS.ARSIP}'!F:F, A4)`);
-  rekapSheet.getRange('A5').setValue(CONFIG.STATUS.DIPINJAM);
-  rekapSheet.getRange('B5').setFormula(`=COUNTIF('${CONFIG.SHEETS.ARSIP}'!F:F, A5)`);
+  rekapSheet.getRange('A4:B5').setValues([
+    [CONFIG.STATUS.TERSEDIA, hitung(arsipSheet, CONFIG.COL_ARSIP.STATUS, CONFIG.STATUS.TERSEDIA)],
+    [CONFIG.STATUS.DIPINJAM, hitung(arsipSheet, CONFIG.COL_ARSIP.STATUS, CONFIG.STATUS.DIPINJAM)],
+  ]);
 
   rekapSheet.getRange('D3:E3').setValues([['Unit', 'Jumlah Peminjaman']]);
 
   const lastRow = pinjamSheet.getLastRow();
   if (lastRow >= 2) {
-    const records = pinjamSheet.getRange(2, 1, lastRow - 1, 10).getValues();
-    const uniqueUnits = [...new Set(
-      records
-        .map((r) => String(r[CONFIG.COL_PINJAM.UNIT]).trim())
-        .filter(Boolean)
-    )];
-
-    uniqueUnits.forEach((unit, idx) => {
-      const rowNum = 4 + idx;
-      rekapSheet.getRange(rowNum, 4).setValue(unit);
-      rekapSheet.getRange(rowNum, 5).setFormula(`=COUNTIF('${CONFIG.SHEETS.PINJAM}'!F:F, D${rowNum})`);
-    });
+    const units = pinjamSheet.getRange(2, CONFIG.COL_PINJAM.UNIT + 1, lastRow - 1, 1).getValues()
+      .map((r) => String(r[0]).trim())
+      .filter(Boolean);
+    const perUnit = units.reduce((acc, u) => (acc[u] = (acc[u] || 0) + 1, acc), {});
+    const baris = Object.keys(perUnit).map((u) => [u, perUnit[u]]);
+    if (baris.length > 0) rekapSheet.getRange(4, 4, baris.length, 2).setValues(baris);
   }
 
   rekapSheet.getRange('A3:B3').setFontWeight('bold').setBackground('#ddebf7');
@@ -434,6 +442,112 @@ function buatRekap() {
   rekapSheet.autoResizeColumns(1, 5);
   ss.setActiveSheet(rekapSheet);
 }
+
+/**
+ * Mengelompokkan arsip per box dan menghitung data untuk label.
+ * Fungsi murni (tidak menyentuh Sheets) agar mudah diuji.
+ * @param {Array<Array>} rows Baris data dari sheet Daftar Arsip (tanpa header).
+ * @return {Array<Object>} Satu objek per box, urut berdasarkan nama box.
+ */
+function kelompokkanPerBox(rows) {
+  const C = CONFIG.COL_ARSIP;
+  const groups = {};
+
+  rows.forEach((r) => {
+    const box = String(r[C.BOX]).trim();
+    if (!box) return;
+    if (!groups[box]) groups[box] = [];
+    groups[box].push(r);
+  });
+
+  return Object.keys(groups).sort().map((box) => {
+    const items = groups[box];
+    const tahun = items.map((r) => Number(r[C.TAHUN])).filter((t) => !isNaN(t));
+    // Urutkan menurut nomor urut di belakang kode (ARS-<tahun>-<nomor>)
+    const nomorUrut = (k) => Number(String(k).split('-').pop()) || 0;
+    const kode = items.map((r) => String(r[C.KODE])).sort((a, b) => nomorUrut(a) - nomorUrut(b));
+    const kategori = [...new Set(items.map((r) => String(r[C.KATEGORI]).trim()).filter(Boolean))];
+
+    const minT = Math.min(...tahun);
+    const maxT = Math.max(...tahun);
+
+    return {
+      box: box,
+      kategori: kategori.join(', '),
+      rentangTahun: tahun.length === 0 ? '-' : (minT === maxT ? String(minT) : `${minT} - ${maxT}`),
+      jumlah: items.length,
+      rentangKode: kode.length === 1 ? kode[0] : `${kode[0]} s.d. ${kode[kode.length - 1]}`,
+    };
+  });
+}
+
+/**
+ * Membuat sheet "Label Box" berisi label siap cetak (dua kolom per baris)
+ * dari data pada sheet Daftar Arsip. Cetak lewat File > Cetak.
+ */
+function buatLabelBox() {
+  const ss = SpreadsheetApp.getActive();
+  const arsipSheet = ss.getSheetByName(CONFIG.SHEETS.ARSIP);
+  if (!arsipSheet || arsipSheet.getLastRow() < 2) {
+    ss.toast('Daftar Arsip masih kosong.', 'Label box', 5);
+    return;
+  }
+
+  const rows = arsipSheet.getRange(2, 1, arsipSheet.getLastRow() - 1, 6).getValues();
+  const labels = kelompokkanPerBox(rows);
+  if (labels.length === 0) {
+    ss.toast('Belum ada arsip yang memiliki Lokasi Box.', 'Label box', 5);
+    return;
+  }
+
+  const sheet = ss.getSheetByName(CONFIG.SHEETS.LABEL) || ss.insertSheet(CONFIG.SHEETS.LABEL);
+  sheet.clear();
+  sheet.clearFormats();
+
+  // Kolom: A-B label kiri, C jarak, D-E label kanan
+  sheet.setColumnWidth(1, 130);
+  sheet.setColumnWidth(2, 230);
+  sheet.setColumnWidth(3, 30);
+  sheet.setColumnWidth(4, 130);
+  sheet.setColumnWidth(5, 230);
+
+  const BLOCK_ROWS = 5;   // judul + 4 baris isi
+  const GAP_ROWS = 1;
+
+  labels.forEach((label, i) => {
+    const startRow = 1 + Math.floor(i / 2) * (BLOCK_ROWS + GAP_ROWS);
+    const startCol = (i % 2 === 0) ? 1 : 4;
+
+    // Judul label (nomor box)
+    sheet.getRange(startRow, startCol, 1, 2).merge()
+      .setValue(label.box)
+      .setFontSize(18).setFontWeight('bold').setFontColor('#ffffff')
+      .setBackground('#1f4e79')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle');
+    sheet.setRowHeight(startRow, 36);
+
+    // Isi label
+    const isi = [
+      ['Kategori', label.kategori],
+      ['Tahun', label.rentangTahun],
+      ['Jumlah arsip', label.jumlah],
+      ['Kode arsip', label.rentangKode],
+    ];
+    const body = sheet.getRange(startRow + 1, startCol, isi.length, 2);
+    body.setValues(isi).setVerticalAlignment('middle').setWrap(true);
+    sheet.getRange(startRow + 1, startCol, isi.length, 1)
+      .setFontWeight('bold').setFontColor('#5f5e5a');
+    sheet.getRange(startRow + 1, startCol + 1, isi.length, 1).setHorizontalAlignment('left');
+
+    // Bingkai seluruh label
+    sheet.getRange(startRow, startCol, BLOCK_ROWS, 2)
+      .setBorder(true, true, true, true, false, false, '#1f4e79', SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
+  });
+
+  ss.setActiveSheet(sheet);
+  ss.toast(`${labels.length} label box dibuat. Cetak lewat File > Cetak.`, 'Label box', 8);
+}
+
 
 function findArsipRow(sheet, kode) {
   const lastRow = sheet.getLastRow();

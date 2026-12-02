@@ -18,6 +18,7 @@
 | Pengembalian | Menu **Arsip > Tandai dikembalikan**, masukkan kode arsip | Status jadi Dikembalikan, tanggal kembali terisi, arsip muncul lagi di form |
 | Keterlambatan | Ubah *Batas Kembali* suatu peminjaman aktif ke tanggal lampau, jalankan **Arsip > Kirim pengingat sekarang** | Email pengingat ke peminjam, ringkasan ke admin |
 | Rekap | **Arsip > Buat rekap** | Sheet *Rekap* berisi jumlah per status dan per unit |
+| Label box | **Arsip > Buat label box** | Sheet *Label Box* berisi satu label per box (15 arsip contoh = 3 label), siap cetak |
 
 ## Penanganan error
 - **`Cannot read properties of undefined (reading 'response')`:** `onFormSubmit` dijalankan manual dari editor. Fungsi ini hanya jalan lewat kiriman form.

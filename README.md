@@ -19,10 +19,11 @@ tanpa server atau aplikasi tambahan.
   agar dua pengajuan bersamaan tidak meminjam arsip yang sama.
 - **Pencatatan otomatis:** setiap pengajuan masuk ke sheet *Peminjaman* dan status arsip berubah menjadi *Dipinjam*.
 - **Email konfirmasi** ke peminjam (dan email penolakan bila arsip tidak tersedia).
-- **Menu khusus di Sheets** (menu *Arsip*): tandai dikembalikan, perbarui pilihan form, kirim pengingat, buat rekap.
+- **Menu khusus di Sheets** (menu *Arsip*): tandai dikembalikan, perbarui pilihan form, kirim pengingat, buat rekap, buat label box.
 - **Pengingat keterlambatan:** trigger harian jam 08.00 mengirim email ke peminjam yang melewati batas,
   serta ringkasan ke admin.
 - **Rekap otomatis:** jumlah arsip per status dan jumlah peminjaman per unit.
+- **Label box siap cetak:** sheet *Label Box* berisi label per box (kategori, rentang tahun, jumlah, rentang kode arsip), dua label per baris, dicetak lewat File > Cetak.
 
 ## Alur kerja
 ![Alur kerja](docs/alur-kerja.png)
@@ -59,16 +60,14 @@ Panduan lengkap, cara menguji, dan penanganan error ada di [`README_Setup.md`](R
 ## Demo
 Coba langsung: [Form peminjaman](https://docs.google.com/forms/d/e/1FAIpQLScss87h8RYHHtB9Hp7lmUF0NWRI8a9YOs7jknHTgF5zYkCFeQ/viewform) · [Spreadsheet (lihat saja)](https://docs.google.com/spreadsheets/d/1o3onxudL8xY3QUZwrAMbF4TKXrjCMNzpN1xsVSUrrD0/edit?usp=sharing)
 
-<!-- Ganti dengan screenshot dan GIF milikmu setelah sistem berjalan -->
 | Form peminjaman | Sheet Peminjaman |
 |---|---|
 | ![Form](docs/form.png) | ![Peminjaman](docs/peminjaman.png) |
 
-| Daftar Arsip (status berubah jadi Dipinjam) |
-|---|
-| ![Daftar Arsip](docs/daftar-arsip.png) |
+| Daftar Arsip (status berubah jadi Dipinjam) | Label box siap cetak |
+|---|---|
+| ![Daftar Arsip](docs/daftar-arsip.png) | ![Label Box](docs/label.png) |
 
-<!-- Tambahkan docs/email.png (email konfirmasi) dan docs/rekap.png setelah kamu ambil sendiri -->
 ![Demo](docs/demo.gif)
 
 ## Keterbatasan dan rencana pengembangan
