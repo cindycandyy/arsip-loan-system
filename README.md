@@ -52,7 +52,7 @@ Batas Kembali, Tanggal Kembali, Status (*Dipinjam / Dikembalikan / Ditolak*).
 1. Buat Google Spreadsheet baru, buka **Extensions > Apps Script**.
 2. Tempel isi `Code.gs`, simpan.
 3. Jalankan fungsi `setup()` satu kali dan beri izin akses yang diminta.
-4. Setup membuat sheet, 15 data arsip contoh, Google Form, dan trigger. Link form muncul di dialog.
+4. Setup membuat sheet, 15 data arsip contoh, Google Form, dan trigger. Link form tercatat di Log eksekusi (*Execution log*) di editor Apps Script.
 5. Muat ulang spreadsheet agar menu **Arsip** muncul.
 
 Panduan lengkap, cara menguji, dan penanganan error ada di [`README_Setup.md`](README_Setup.md).

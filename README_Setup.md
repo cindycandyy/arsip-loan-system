@@ -5,7 +5,7 @@
 2. **Extensions > Apps Script**, hapus isi default, tempel isi `Code.gs`, simpan.
 3. Pilih fungsi `setup`, klik **Run**. Setujui izin (Sheets, Forms, Gmail/MailApp, trigger).
    Jika muncul "Google hasn't verified this app": **Advanced > Go to project (unsafe)**. Aman, ini script milikmu sendiri.
-4. Dialog menampilkan link Google Form. Simpan link itu.
+4. Link Google Form tercatat di **Execution log** (panel bawah editor Apps Script, baris `Form URL: ...`). Salin dan simpan link itu. Di spreadsheet hanya muncul notifikasi singkat "Inisialisasi selesai".
 5. Muat ulang spreadsheet, menu **Arsip** muncul.
 
 `setup()` aman dijalankan ulang: sheet, form (via `FORM_ID` di Script Properties), dan trigger tidak diduplikasi.
